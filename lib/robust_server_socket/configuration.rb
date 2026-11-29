@@ -53,7 +53,7 @@ module RobustServerSocket
     end
 
     def validate_key_security!
-      Cipher.fetch(configuration.cipher).read_private_key(configuration.private_key)
+      BaseCipher.fetch(configuration.cipher).read_private_key(configuration.private_key)
     end
   end
 

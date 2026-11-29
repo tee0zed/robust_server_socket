@@ -5,7 +5,7 @@ module RobustServerSocket
     module Decrypt
       class << self
         def call(token)
-          Cipher.fetch(RobustServerSocket.configuration.cipher).open(token, private_key_pem)
+          BaseCipher.fetch(RobustServerSocket.configuration.cipher).open(token, private_key_pem)
         end
 
         # Clear cached private key (useful for hot reloading in development)

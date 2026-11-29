@@ -84,7 +84,7 @@ RobustServerSocket implements a multi-layered protection system for inter-servic
 ### 1. Cryptographic Protection
 - **Scheme**: `c.cipher`, default `:x25519`, `:x448` is built in. Client and server must pick the same one
 - **X25519 / X448 + AES-256-GCM**: the token is sealed with an ephemeral key to the service's static key pair
-- **Your own scheme**: a `Cipher` subclass calls `register_cipher :name` and lands in `Cipher.ciphers`
+- **Your own scheme**: a `BaseCipher` subclass calls `register_cipher :name`. X25519 and X448 inherit `EcdhCipher`
 - **Key validation**: only a private key of the selected scheme is accepted; RSA is rejected
 
 ### 2. Access Control
