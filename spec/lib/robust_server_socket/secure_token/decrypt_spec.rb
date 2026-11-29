@@ -8,7 +8,7 @@ RSpec.describe RobustServerSocket::SecureToken::Decrypt, stub_configuration: tru
 
   describe '.call' do
     let(:original_text) { 'Hello, world!' }
-    let(:encrypted_token) { RobustServerSocket::TokenCipher.seal(original_text, private_key.public_to_pem) }
+    let(:encrypted_token) { RobustServerSocket::X25519.seal(original_text, private_key.public_to_pem) }
     let(:fake_token) { 'Fake Token' }
 
     it 'decrypts a token correctly' do
