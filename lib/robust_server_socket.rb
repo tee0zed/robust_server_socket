@@ -7,7 +7,8 @@ require 'connection_pool'
 
 require_relative 'robust_server_socket/configuration'
 require_relative 'robust_server_socket/secure_token'
-require_relative 'robust_server_socket/token_cipher'
+require_relative 'robust_server_socket/ciphers/x25519'
+require_relative 'robust_server_socket/ciphers/x448'
 require_relative 'robust_server_socket/secure_token/decrypt'
 require_relative 'robust_server_socket/client_token'
 

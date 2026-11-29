@@ -23,7 +23,8 @@ require 'connection_pool'
 require 'pry'
 
 require './lib/robust_server_socket/secure_token'
-require './lib/robust_server_socket/token_cipher'
+require './lib/robust_server_socket/ciphers/x25519'
+require './lib/robust_server_socket/ciphers/x448'
 
 Pry.config.input = $stdin
 Pry.config.output = $stdout
