@@ -16,6 +16,7 @@ RSpec.shared_context :configuration do
       store.rate_limit_max_requests = 100
       store.rate_limit_window_seconds = 60
       store.using_modules = %i[client_auth_protection rate_limit_protection replay_attack_protection]
+      store.cipher = :x25519
     end
   end
 end

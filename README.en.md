@@ -82,8 +82,10 @@ Checks are enabled via `using_modules`:
 RobustServerSocket implements a multi-layered protection system for inter-service communications:
 
 ### 1. Cryptographic Protection
-- **X25519 + AES-256-GCM**: the token is sealed with an ephemeral X25519 key to the service's static key pair
-- **Key validation**: only an X25519 private key is accepted; RSA is rejected
+- **Scheme**: `c.cipher`, default `:x25519`, `:x448` is built in. Client and server must pick the same one
+- **X25519 / X448 + AES-256-GCM**: the token is sealed with an ephemeral key to the service's static key pair
+- **Your own scheme**: `CipherRegistry.register(:name, object)` — an object with `open` and `read_private_key`
+- **Key validation**: only a private key of the selected scheme is accepted; RSA is rejected
 
 ### 2. Access Control
 - **Client Whitelist**: Only authorized services can connect, when `:client_auth_protection` module is enabled
@@ -132,8 +134,9 @@ RobustServerSocket.configure do |c|
     rate_limit_protection
   ]
 
-  # Service private key (X25519, PEM)
+  # Service private key (X25519 PEM, or X448 when cipher is :x448)
   c.private_key = ENV['ROBUST_SERVER_PRIVATE_KEY']
+  c.cipher = :x25519
 
   # Token lifetime in seconds (must match TTL on client side)
   c.token_expiration_time = 10
@@ -158,7 +161,8 @@ RobustServerSocket.load!
 
 | Parameter                   | Type    | Required | Default                                                                             | Description                                     |
 |-----------------------------|---------|----------|-------------------------------------------------------------------------------------|-------------------------------------------------|
-| `private_key`               | String  | ✅       | —                                                                                   | Service X25519 private key (PEM)                |
+| `private_key`               | String  | ✅       | —                                                                                   | Private key of the selected scheme (PEM)        |
+| `cipher`                    | Symbol  | ❌       | `:x25519`                                                                           | Token scheme: `:x25519`, `:x448`, or your own   |
 | `token_expiration_time`     | Integer | ✅       | 10                                                                                  | Token lifetime in seconds                       |
 | `allowed_services`          | Array   | ✅       | —                                                                                   | Allowed services whitelist                      |
 | `redis_url`                 | String  | ✅       | —                                                                                   | Redis connection URL                            |

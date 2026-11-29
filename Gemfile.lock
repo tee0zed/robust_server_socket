@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    robust_server_socket (0.5.0)
+    robust_server_socket (0.6.0)
       base64
       hiredis
       rake
