@@ -9,7 +9,7 @@ require './lib/robust_server_socket/rate_limiter'
 RSpec.describe RobustServerSocket::ClientToken, stub_configuration: true do
   include_context :configuration
 
-  let(:token) { Base64.strict_encode64(private_key.public_encrypt("#{client}_1000000000", OpenSSL::PKey::RSA::PKCS1_OAEP_PADDING)) }
+  let(:token) { RobustServerSocket::TokenCipher.seal("#{client}_1000000000", private_key.public_to_pem) }
 
   before do
     allow(RobustServerSocket::Cacher).to receive_messages(get: nil, atomic_validate_and_log: 'ok')
@@ -63,7 +63,7 @@ RSpec.describe RobustServerSocket::ClientToken, stub_configuration: true do
     end
 
     context 'when token is too long' do
-      let(:token) { 'a' * 2049 }
+      let(:token) { 'a' * 513 }
 
       it 'raises InvalidToken' do
         expect { perform }.to raise_error(RobustServerSocket::ClientToken::InvalidToken, 'Token too long')
@@ -96,7 +96,7 @@ RSpec.describe RobustServerSocket::ClientToken, stub_configuration: true do
     end
 
     context 'when client is not authorized' do
-      let(:token) { Base64.strict_encode64(private_key.public_encrypt('unauthorized_client_1000000000', OpenSSL::PKey::RSA::PKCS1_OAEP_PADDING)) }
+      let(:token) { RobustServerSocket::TokenCipher.seal('unauthorized_client_1000000000', private_key.public_to_pem) }
 
       it 'raises UnauthorizedClient' do
         expect { perform }.to raise_error(RobustServerSocket::Modules::ClientAuthProtection::UnauthorizedClient)
@@ -313,7 +313,7 @@ RSpec.describe RobustServerSocket::ClientToken, stub_configuration: true do
     end
 
     context 'when client is not authorized' do
-      let(:token) { Base64.strict_encode64(private_key.public_encrypt('unauthorized_client_1000000000', OpenSSL::PKey::RSA::PKCS1_OAEP_PADDING)) }
+      let(:token) { RobustServerSocket::TokenCipher.seal('unauthorized_client_1000000000', private_key.public_to_pem) }
 
       it 'returns false' do
         expect(instance.valid?).to be false

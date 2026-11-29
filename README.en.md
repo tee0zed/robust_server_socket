@@ -23,7 +23,7 @@ When building microservice architecture, the server side faces:
 
 RobustServerSocket provides:
 
-- **RSA decryption**: Token authenticity verification
+- **Token decryption**: X25519 + AES-256-GCM authenticity check
 - **Client whitelist**: Only authorized services allowed
 - **Replay protection**: Blacklist of used tokens in Redis
 - **Rate limiting**: Sliding window per-client request limits
@@ -39,7 +39,7 @@ Incoming request with Secure-Token
 ┌──────────────────────────────┐
 │    RobustServerSocket        │
 │                              │
-│  1. RSA Decrypt              │
+│  1. Open token (AES-GCM)     │
 │  2. Validate Format          │
 │  3. Check Client Whitelist   │
 │  4. Check Rate Limit         │
@@ -55,7 +55,7 @@ Incoming request with Secure-Token
 
 ### Validation Flow
 
-1. **Decryption**: Base64 decode → RSA decrypt with private key
+1. **Decryption**: Base64 decode → X25519 + AES-256-GCM with the service private key
 2. **Parsing**: Extract `{client_name}_{timestamp_ms}` from token
 3. **Whitelist**: Verify client_name is in `allowed_services`
 4. **Rate limit**: Sliding window — check request count within `rate_limit_window_seconds`
@@ -82,8 +82,10 @@ Checks are enabled via `using_modules`:
 RobustServerSocket implements a multi-layered protection system for inter-service communications:
 
 ### 1. Cryptographic Protection
-- **RSA-2048 Encryption**: Uses RSA key pairs with minimum 2048-bit length
-- **Key Validation**: Automatic key size verification during configuration
+- **Scheme**: `c.cipher`, default `:x25519`, `:x448` is built in. Client and server must pick the same one
+- **X25519 / X448 + AES-256-GCM**: the token is sealed with an ephemeral key to the service's static key pair
+- **Your own scheme**: `CipherRegistry.register(:name, object)` — an object with `open` and `read_private_key`
+- **Key validation**: only a private key of the selected scheme is accepted; RSA is rejected
 
 ### 2. Access Control
 - **Client Whitelist**: Only authorized services can connect, when `:client_auth_protection` module is enabled
@@ -106,7 +108,7 @@ RobustServerSocket implements a multi-layered protection system for inter-servic
 
 ### 6. Injection Protection
 - **Input Validation**: Type, length, and format verification of tokens
-- **Maximum Token Length**: 2048 character limit
+- **Maximum Token Length**: 512 character limit
 - **Empty Value Checks**: Rejection of empty or malformed tokens
 
 ## 📦 Installation
@@ -132,8 +134,9 @@ RobustServerSocket.configure do |c|
     rate_limit_protection
   ]
 
-  # Service private key (RSA-2048 or higher)
+  # Service private key (X25519 PEM, or X448 when cipher is :x448)
   c.private_key = ENV['ROBUST_SERVER_PRIVATE_KEY']
+  c.cipher = :x25519
 
   # Token lifetime in seconds (must match TTL on client side)
   c.token_expiration_time = 10
@@ -158,7 +161,8 @@ RobustServerSocket.load!
 
 | Parameter                   | Type    | Required | Default                                                                             | Description                                     |
 |-----------------------------|---------|----------|-------------------------------------------------------------------------------------|-------------------------------------------------|
-| `private_key`               | String  | ✅       | —                                                                                   | Service private RSA key (RSA-2048 or higher)    |
+| `private_key`               | String  | ✅       | —                                                                                   | Private key of the selected scheme (PEM)        |
+| `cipher`                    | Symbol  | ❌       | `:x25519`                                                                           | Token scheme: `:x25519`, `:x448`, or your own   |
 | `token_expiration_time`     | Integer | ✅       | 10                                                                                  | Token lifetime in seconds                       |
 | `allowed_services`          | Array   | ✅       | —                                                                                   | Allowed services whitelist                      |
 | `redis_url`                 | String  | ✅       | —                                                                                   | Redis connection URL                            |
@@ -291,7 +295,7 @@ end
 
 **Without RobustServerSocket (plain HTTP controller):**
 - Real time: ~2.5 seconds
-- No token verification, no RSA decryption, no Redis checks
+- No token verification, no AES-GCM open, no Redis checks
 
 **With RobustServerSocket (full protection):**
 - Real time: ~2.77 seconds
@@ -301,7 +305,7 @@ end
 
 | Operation              | Time        | % of Request |
 |------------------------|-------------|-------------|
-| RSA Decryption         | ~0.1–0.2ms  | 3–7%        |
+| AES-256-GCM open       | ~0.05ms     | 1–3%        |
 | Redis Token Check      | ~0.05–0.1ms | 2–3%        |
 | Rate Limiting          | ~0.02–0.05ms| 1%          |
 | Whitelist Validation   | <0.01ms     | <1%         |
@@ -316,7 +320,7 @@ Up to 1000 req/s — excellent performance. Higher loads require Redis Sentinel/
 ## 📚 Additional Resources
 
 - [RobustClientSocket](https://github.com/tee0zed/robust_client_socket)
-- [RSA encryption best practices](https://www.openssl.org/docs/)
+- [X25519](https://www.rfc-editor.org/rfc/rfc7748) and [AES-GCM](https://www.rfc-editor.org/rfc/rfc5116)
 - [Redis security guide](https://redis.io/topics/security)
 
 ## 📝 License

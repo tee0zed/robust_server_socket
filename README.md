@@ -23,7 +23,7 @@ Gem для межсервисной аутентификации, использ
 
 RobustServerSocket предоставляет:
 
-- **RSA-дешифрование**: Проверка подлинности токенов
+- **Расшифровка токена**: X25519 + AES-256-GCM, проверка подлинности
 - **Whitelist клиентов**: Только разрешённые сервисы
 - **Защиту от replay**: Блэклист использованных токенов в Redis
 - **Rate limiting**: Скользящее окно запросов на клиента
@@ -39,7 +39,7 @@ RobustServerSocket предоставляет:
 ┌──────────────────────────────┐
 │    RobustServerSocket        │
 │                              │
-│  1. RSA Decrypt              │
+│  1. Open token (AES-GCM)     │
 │  2. Validate Format          │
 │  3. Check Client Whitelist   │
 │  4. Check Rate Limit         │
@@ -55,7 +55,7 @@ RobustServerSocket предоставляет:
 
 ### Поток валидации
 
-1. **Расшифровка**: Base64 decode → RSA decrypt с приватным ключом
+1. **Расшифровка**: Base64 decode → X25519 + AES-256-GCM с приватным ключом сервиса
 2. **Парсинг**: Извлечение `{client_name}_{timestamp_ms}` из токена
 3. **Whitelist**: Проверка client_name в `allowed_services`
 4. **Rate limit**: Скользящее окно — проверка количества запросов за `rate_limit_window_seconds`
@@ -82,8 +82,10 @@ RobustServerSocket предоставляет:
 RobustServerSocket реализует многоуровневую систему защиты для межсервисных коммуникаций:
 
 ### 1. Криптографическая защита
-- **RSA-2048 шифрование**: Используется пара ключей RSA с минимальной длиной 2048 бит
-- **Валидация ключей**: Автоматическая проверка размера ключа при конфигурации
+- **Схема**: `c.cipher`, по умолчанию `:x25519`, встроен ещё `:x448`. Клиент и сервер должны выбрать одну
+- **X25519 / X448 + AES-256-GCM**: токен запечатан эфемерным ключом на статическую пару сервиса
+- **Своя схема**: `CipherRegistry.register(:name, object)` — объект с `open` и `read_private_key`
+- **Валидация ключей**: принимается только приватный ключ выбранной схемы, RSA отвергается
 
 ### 2. Контроль доступа
 - **Whitelist клиентов**: Только авторизованные сервисы могут подключаться, при включенном модуле `:client_auth_protection`
@@ -127,8 +129,9 @@ RobustServerSocket.configure do |c|
     rate_limit_protection
   ]
 
-  # Приватный ключ сервиса (RSA-2048 или выше)
+  # Приватный ключ сервиса (X25519, PEM). Для :x448 — ключ X448.
   c.private_key = ENV['ROBUST_SERVER_PRIVATE_KEY']
+  c.cipher = :x25519
 
   # Время жизни токена в секундах (должно совпадать с TTL на клиенте)
   c.token_expiration_time = 10
@@ -153,7 +156,8 @@ RobustServerSocket.load!
 
 | Параметр                    | Тип     | Обязательный | Default                                                                             | Описание                                        |
 |-----------------------------|---------|-------------|-------------------------------------------------------------------------------------|-------------------------------------------------|
-| `private_key`               | String  | ✅          | —                                                                                   | Приватный RSA ключ сервиса (RSA-2048 или выше)  |
+| `private_key`               | String  | ✅          | —                                                                                   | Приватный ключ выбранной схемы (PEM)            |
+| `cipher`                    | Symbol  | ❌          | `:x25519`                                                                           | Схема токена: `:x25519`, `:x448` или своя       |
 | `token_expiration_time`     | Integer | ✅          | 10                                                                                  | Время жизни токена в секундах                   |
 | `allowed_services`          | Array   | ✅          | —                                                                                   | Список разрешённых сервисов (whitelist)         |
 | `redis_url`                 | String  | ✅          | —                                                                                   | URL для подключения к Redis                     |
@@ -287,7 +291,7 @@ end
 ## 📚 Дополнительные ресурсы
 
 - [RobustClientSocket](https://github.com/tee0zed/robust_client_socket)
-- [RSA encryption best practices](https://www.openssl.org/docs/)
+- [X25519](https://www.rfc-editor.org/rfc/rfc7748) и [AES-GCM](https://www.rfc-editor.org/rfc/rfc5116)
 - [Redis security guide](https://redis.io/topics/security)
 
 ## 📝 Лицензия

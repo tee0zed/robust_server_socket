@@ -2,8 +2,6 @@
 
 module RobustServerSocket
   module Configuration
-    MIN_KEY_SIZE = 2048
-
     ConfigurationError = Class.new(StandardError)
 
     attr_reader :configuration, :configured
@@ -55,21 +53,13 @@ module RobustServerSocket
     end
 
     def validate_key_security!
-      key = ::OpenSSL::PKey::RSA.new(configuration.private_key)
-      key_bits = key.n.num_bits
-
-      if key_bits < MIN_KEY_SIZE
-        raise SecurityError,
-              "RSA key size (#{key_bits} bits) below minimum (#{MIN_KEY_SIZE} bits)"
-      end
-    rescue ::OpenSSL::PKey::RSAError => e
-      raise SecurityError, "Invalid private key: #{e.message}"
+      TokenCipher.read_private_key(configuration.private_key, cipher: configuration.cipher)
     end
   end
 
   class ConfigStore
     attr_accessor :allowed_services, :private_key, :token_expiration_time,
-                  :redis_url, :redis_pass,
+                  :redis_url, :redis_pass, :cipher,
                   :rate_limit_max_requests, :rate_limit_window_seconds, :using_modules
 
     attr_reader :_modules_check_rows, :_bang_modules_check_rows
@@ -78,6 +68,7 @@ module RobustServerSocket
       @rate_limit_max_requests = 100
       @rate_limit_window_seconds = 60
       @token_expiration_time = 10
+      @cipher = :x25519
       @using_modules = %i[client_auth_protection rate_limit_protection replay_attack_protection]
       @_modules_check_rows = []
       @_bang_modules_check_rows = []

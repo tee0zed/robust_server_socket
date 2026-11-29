@@ -8,7 +8,7 @@ RSpec.describe RobustServerSocket::SecureToken::Decrypt, stub_configuration: tru
 
   describe '.call' do
     let(:original_text) { 'Hello, world!' }
-    let(:encrypted_token) { ::Base64.strict_encode64(private_key.public_encrypt(original_text, OpenSSL::PKey::RSA::PKCS1_OAEP_PADDING)) }
+    let(:encrypted_token) { RobustServerSocket::TokenCipher.seal(original_text, private_key.public_to_pem) }
     let(:fake_token) { 'Fake Token' }
 
     it 'decrypts a token correctly' do
@@ -22,8 +22,8 @@ RSpec.describe RobustServerSocket::SecureToken::Decrypt, stub_configuration: tru
   end
 
   describe '#private_key' do
-    it 'returns an RSA private key' do
-      expect(described_class.send(:private_key)).to be_a(OpenSSL::PKey::RSA)
+    it 'returns the configured private key pem' do
+      expect(described_class.send(:private_key_pem)).to eq(private_key.private_to_pem)
     end
   end
 end

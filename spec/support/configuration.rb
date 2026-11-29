@@ -5,17 +5,18 @@ require './lib/robust_server_socket/'
 RSpec.shared_context :configuration do
   let(:client) { 'client' }
   let(:message) { 'message' }
-  let(:private_key) { OpenSSL::PKey::RSA.generate(2048) }
+  let(:private_key) { OpenSSL::PKey.generate_key('X25519') }
   let(:config_store) do
     RobustServerSocket::ConfigStore.new.tap do |store|
       store.redis_url = 'redis://localhost:6379/0'
       store.redis_pass = 'redis-password'
-      store.private_key = private_key.to_pem
+      store.private_key = private_key.private_to_pem
       store.token_expiration_time = 60
       store.allowed_services = [client]
       store.rate_limit_max_requests = 100
       store.rate_limit_window_seconds = 60
       store.using_modules = %i[client_auth_protection rate_limit_protection replay_attack_protection]
+      store.cipher = :x25519
     end
   end
 end

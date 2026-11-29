@@ -22,6 +22,9 @@ require 'redis'
 require 'connection_pool'
 require 'pry'
 
+require './lib/robust_server_socket/secure_token'
+require './lib/robust_server_socket/token_cipher'
+
 Pry.config.input = $stdin
 Pry.config.output = $stdout
 
