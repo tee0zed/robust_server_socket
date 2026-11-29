@@ -84,7 +84,7 @@ module RobustServerSocket
       # Validate token input to prevent injection
       raise InvalidToken, 'Token must be a string' unless token.is_a?(String)
       raise InvalidToken, 'Token cannot be empty' if token.empty?
-      raise InvalidToken, 'Token too long' if token.length > 2048
+      raise InvalidToken, 'Token too long' if token.length > 512
 
       # Check for null-byte injection
       raise InvalidToken, 'Token contains invalid characters' if token.include?("\x00")

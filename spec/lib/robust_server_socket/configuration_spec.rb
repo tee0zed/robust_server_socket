@@ -14,13 +14,13 @@ RSpec.describe RobustServerSocket::Configuration, stub_configuration: false do
         config.allowed_services = ['client']
         config.token_expiration_time = 60
         config.redis_url = 'redis://localhost:6379/0'
-        config.private_key = private_key.to_pem
+        config.private_key = private_key.private_to_pem
         expect(config).to be_a(RobustServerSocket::ConfigStore)
       end
     end
 
-    context 'with invalid key size' do
-      let(:small_key) { OpenSSL::PKey::RSA.generate(1024) }
+    context 'with a non-X25519 key' do
+      let(:small_key) { OpenSSL::PKey::RSA.generate(2048) }
 
       it 'raises SecurityError' do
         expect do
@@ -30,7 +30,7 @@ RSpec.describe RobustServerSocket::Configuration, stub_configuration: false do
             config.redis_url = 'redis://localhost:6379/0'
             config.private_key = small_key.to_pem
           end
-        end.to raise_error(SecurityError, /below minimum/)
+        end.to raise_error(SecurityError, /Invalid private key/)
       end
     end
   end
@@ -49,7 +49,7 @@ RSpec.describe RobustServerSocket::Configuration, stub_configuration: false do
         config.allowed_services = ['client']
         config.token_expiration_time = 60
         config.redis_url = 'redis://localhost:6379/0'
-        config.private_key = private_key.to_pem
+        config.private_key = private_key.private_to_pem
       end
       expect(dummy_class.configured?).to be(true)
     end
@@ -61,7 +61,7 @@ RSpec.describe RobustServerSocket::Configuration, stub_configuration: false do
         config.allowed_services = []
         config.token_expiration_time = 60
         config.redis_url = 'redis://localhost:6379/0'
-        config.private_key = private_key.to_pem
+        config.private_key = private_key.private_to_pem
       end
       expect(dummy_class.correct_configuration?).to be(false)
     end
@@ -72,7 +72,7 @@ RSpec.describe RobustServerSocket::Configuration, stub_configuration: false do
         c.token_expiration_time = 60
         c.redis_url = 'redis://localhost:6379/0'
         c.redis_pass = 'pass'
-        c.private_key = OpenSSL::PKey::RSA.generate(2048).to_pem
+        c.private_key = OpenSSL::PKey.generate_key('X25519').private_to_pem
       end
 
       expect(dummy_class.correct_configuration?).to be(true)
